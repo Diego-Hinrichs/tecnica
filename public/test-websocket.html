@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager - WebSocket</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #2c3e50;
+            background-color: #f8f9fa;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: #34495e;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e9ecef;
+        }
+
+        .card h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #34495e;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            background: #34495e;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #2c3e50;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .task-list {
+            grid-column: 1 / -1;
+        }
+
+        .task {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid #bdc3c7;
+            transition: all 0.2s ease;
+        }
+
+        .task:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .task.completed {
+            border-left-color: #27ae60;
+            background: #f8fff9;
+        }
+
+        .task.en_progreso {
+            border-left-color: #f39c12;
+            background: #fffdf8;
+        }
+
+        .task-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.25rem;
+        }
+
+        .task-meta {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-bottom: 0.5rem;
+        }
+
+        .task-description {
+            font-size: 0.9rem;
+            color: #5a6c7d;
+            margin-bottom: 0.5rem;
+        }
+
+        .task-date {
+            font-size: 0.8rem;
+            color: #95a5a6;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .status-pendiente {
+            background: #ecf0f1;
+            color: #34495e;
+        }
+
+        .status-completada {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+
+        .status-en_progreso {
+            background: #fef9e7;
+            color: #f39c12;
+        }
+
+        .log-container {
+            grid-column: 1 / -1;
+        }
+
+        .log {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 1rem;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.85rem;
+            max-height: 250px;
+            overflow-y: auto;
+            line-height: 1.4;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .connection-status {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #e74c3c;
+            margin-right: 0.5rem;
+        }
+
+        .connection-status.connected {
+            background: #27ae60;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #7f8c8d;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            body {
+                padding: 1rem 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Task Manager</h1>
+            <p>Gestión de tareas en tiempo real con WebSocket</p>
+        </div>
+        
+        <div class="grid">
+            <!-- Crear nueva tarea -->
+            <div class="card">
+                <h3>Nueva Tarea</h3>
+                <div class="form-group">
+                    <label for="newTitle">Título</label>
+                    <input type="text" id="newTitle" placeholder="Ingresa el título de la tarea" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="newDescription">Descripción</label>
+                    <textarea id="newDescription" placeholder="Descripción opcional" maxlength="500"></textarea>
+                </div>
+                <button class="btn" onclick="createTask()">Crear Tarea</button>
+            </div>
+
+            <!-- Actualizar tarea -->
+            <div class="card">
+                <h3>Actualizar Tarea</h3>
+                <div class="form-group">
+                    <label for="updateId">ID de la Tarea</label>
+                    <input type="text" id="updateId" placeholder="Ingresa el ID">
+                </div>
+                <div class="form-group">
+                    <label for="updateStatus">Estado</label>
+                    <select id="updateStatus">
+                        <option value="pendiente">Pendiente</option>
+                        <option value="en_progreso">En Progreso</option>
+                        <option value="completada">Completada</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="updateTask()">Actualizar</button>
+            </div>
+
+            <!-- Eliminar tarea -->
+            <div class="card">
+                <h3>Eliminar Tarea</h3>
+                <div class="form-group">
+                    <label for="deleteId">ID de la Tarea</label>
+                    <input type="text" id="deleteId" placeholder="Ingresa el ID">
+                </div>
+                <button class="btn btn-danger" onclick="deleteTask()">Eliminar Tarea</button>
+            </div>
+
+            <!-- Lista de tareas -->
+            <div class="card task-list">
+                <div class="log-header">
+                    <h3>Lista de Tareas</h3>
+                    <button class="btn btn-secondary" onclick="loadTasks()">Actualizar</button>
+                </div>
+                <div id="tasksList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.js"></script>
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+        const socket = io('http://localhost:3000/tasks');
+        const connectionStatus = document.getElementById('connectionStatus');
+
+        // Conectar WebSocket
+        socket.on('connect', () => {
+            log('Conectado al servidor WebSocket');
+            connectionStatus.classList.add('connected');
+        });
+
+        socket.on('disconnect', () => {
+            log('Desconectado del servidor WebSocket');
+            connectionStatus.classList.remove('connected');
+        });
+
+        // Escuchar eventos de tareas
+        socket.on('taskCreated', (event) => {
+            log(`Nueva tarea creada: ${event.data.titulo} (ID: ${event.data.id})`);
+            loadTasks();
+        });
+
+        socket.on('taskUpdated', (event) => {
+            log(`Tarea actualizada: ID ${event.data.id}, Estado: ${event.data.status}`);
+            loadTasks();
+        });
+
+        socket.on('taskDeleted', (event) => {
+            log(`Tarea eliminada: ID ${event.data.id}`);
+            loadTasks();
+        });
+
+        // Funciones para interactuar con la API
+        async function createTask() {
+            const title = document.getElementById('newTitle').value.trim();
+            const description = document.getElementById('newDescription').value.trim();
+
+            if (!title) {
+                alert('El título es obligatorio');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        titulo: title,
+                        descripcion: description || undefined
+                    })
+                });
+
+                if (response.ok) {
+                    const task = await response.json();
+                    document.getElementById('newTitle').value = '';
+                    document.getElementById('newDescription').value = '';
+                    log(`Tarea creada: ${task.titulo}`);
+                } else {
+                    const error = await response.json();
+                    log(`Error al crear tarea: ${error.message}`);
+                }
+            } catch (error) {
+                log(`Error de conexión: ${error.message}`);
+            }
+        }
+
+        async function updateTask() {
+            const id = document.getElementById('updateId').value.trim();
+            const status = document.getElementById('updateStatus').value;
+
+            if (!id) {
+                alert('El ID es obligatorio');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/tasks/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ status })
+                });
+
+                if (response.ok) {
+                    const task = await response.json();
+                    document.getElementById('updateId').value = '';
+                    log(`Tarea actualizada: ID ${task.id}`);
+                } else {
+                    const error = await response.json();
+                    log(`Error al actualizar: ${error.message}`);
+                }
+            } catch (error) {
+                log(`Error de conexión: ${error.message}`);
+            }
+        }
+
+        async function deleteTask() {
+            const id = document.getElementById('deleteId').value.trim();
+
+            if (!id) {
+                alert('El ID es obligatorio');
+                return;
+            }
+
+            if (!confirm('¿Estás seguro de que quieres eliminar esta tarea?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/tasks/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    document.getElementById('deleteId').value = '';
+                    log(result.message);
+                } else {
+                    const error = await response.json();
+                    log(`Error al eliminar: ${error.message}`);
+                }
+            } catch (error) {
+                log(`Error de conexión: ${error.message}`);
+            }
+        }
+
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_BASE}/tasks`);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayTasks(data.tasks || []);
+                } else {
+                    log('Error al cargar tareas');
+                }
+            } catch (error) {
+                log(`Error de conexión: ${error.message}`);
+            }
+        }
+
+        function displayTasks(tasks) {
+            const container = document.getElementById('tasksList');
+            
+            if (tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>No hay tareas disponibles</p>
+                        <small>Crea una nueva tarea para comenzar</small>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = tasks.map(task => `
+                <div class="task ${task.status}">
+                    <div class="task-title">${task.titulo}</div>
+                    <div class="task-meta">
+                        ID: ${task.id} • 
+                        <span class="status-badge status-${task.status}">${task.status}</span>
+                    </div>
+                    ${task.descripcion ? `<div class="task-description">${task.descripcion}</div>` : ''}
+                    <div class="task-date">Creado: ${new Date(task.fechaCreacion).toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `[${timestamp}] ${message}\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Cargar tareas al inicio
+        loadTasks();
+    </script>
+</body>
+</html>
